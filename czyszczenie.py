@@ -60,3 +60,36 @@ def obsluz_braki(dane: pd.DataFrame, kolumna: str, strategia: str) -> tuple[pd.D
 
     nowe[kolumna] = nowe[kolumna].fillna(wartosc)
     return nowe, brakujace
+
+
+# ---------------- Reguła zakresu (wartości błędne) ----------------
+
+AKCJE_ZAKRESU = ("usuń wiersze", "zamień na brak")
+
+
+def sprawdz_parametry_zakresu(minimum: float, maksimum: float) -> None:
+    if minimum > maksimum:
+        raise BladDanych("Minimum jest większe niż maksimum. Popraw zakres.")
+
+
+def maska_poza_zakresem(dane: pd.DataFrame, kolumna: str,
+                        minimum: float, maksimum: float) -> pd.Series:
+    """Zwraca True dla rekordów z wartością spoza [minimum, maksimum]. Braki pomija."""
+    _sprawdz_liczbowa(dane, kolumna)
+    sprawdz_parametry_zakresu(minimum, maksimum)
+    wartosci = dane[kolumna]
+    return wartosci.notna() & ((wartosci < minimum) | (wartosci > maksimum))
+
+
+def obsluz_poza_zakresem(dane: pd.DataFrame, kolumna: str, minimum: float,
+                         maksimum: float, akcja: str) -> tuple[pd.DataFrame, int]:
+    """Usuwa rekordy spoza zakresu albo zamienia ich wartość na brak (NaN)."""
+    if akcja not in AKCJE_ZAKRESU:
+        raise BladDanych("Wybierz, co zrobić z wartościami spoza zakresu.")
+    maska = maska_poza_zakresem(dane, kolumna, minimum, maksimum)
+    nowe = dane.copy()
+    if akcja == "usuń wiersze":
+        nowe = nowe[~maska]
+    else:
+        nowe.loc[maska, kolumna] = float("nan")
+    return nowe, int(maska.sum())
