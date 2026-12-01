@@ -8,6 +8,7 @@ Przed rysowaniem sprawdzamy, czy kolumna pasuje do typu wykresu.
 from pathlib import Path
 
 import pandas as pd
+import seaborn as sns
 from matplotlib.figure import Figure
 
 from bledy import BladDanych
@@ -63,7 +64,7 @@ def wykres_punktowy(dane: pd.DataFrame, kolumna_x: str, kolumna_y: str) -> Figur
 def wykres_pudelkowy(dane: pd.DataFrame, kolumna: str) -> Figure:
     wartosci = _liczby(dane, kolumna)
     fig, ax = _nowa_figura()
-    ax.boxplot(wartosci, vert=False, whis=1.5)
+    ax.boxplot(wartosci, orientation="horizontal", whis=1.5)
     ax.set(title=f"Wykres pudełkowy: {kolumna} (wąsy = 1.5·IQR)", xlabel=kolumna, yticks=[])
     fig.tight_layout()
     return fig
@@ -87,3 +88,71 @@ def wykres_slupkowy(dane: pd.DataFrame, kolumna: str) -> Figure:
     ax.tick_params(axis="x", labelrotation=30)
     fig.tight_layout()
     return fig
+
+
+def macierz_korelacji(dane: pd.DataFrame) -> Figure:
+    """Mapa ciepła współczynników korelacji Pearsona między kolumnami liczbowymi."""
+    liczbowe = dane.select_dtypes("number")
+    liczbowe = liczbowe.loc[:, liczbowe.nunique() > 1]  # bez kolumn stałych
+    if liczbowe.shape[1] < 2:
+        raise BladDanych("Do macierzy korelacji potrzebne są co najmniej dwie kolumny liczbowe.")
+    fig = Figure(figsize=(7, 5.5), dpi=100)
+    ax = fig.add_subplot()
+    sns.heatmap(liczbowe.corr(), annot=True, fmt=".2f", cmap="coolwarm",
+                vmin=-1, vmax=1, ax=ax, annot_kws={"size": 7})
+    ax.set_title("Korelacja Pearsona (korelacja nie oznacza przyczynowości)")
+    fig.tight_layout()
+    return fig
+
+
+def najsilniejsze_korelacje(dane: pd.DataFrame, ile: int = 5) -> str:
+    """Opis par kolumn o najsilniejszej korelacji - do pokazania pod wykresem."""
+    liczbowe = dane.select_dtypes("number")
+    liczbowe = liczbowe.loc[:, liczbowe.nunique() > 1]
+    if liczbowe.shape[1] < 2:
+        return ""
+    macierz = liczbowe.corr()
+    pary = []
+    kolumny = list(macierz.columns)
+    for i, a in enumerate(kolumny):
+        for b in kolumny[i + 1:]:
+            pary.append((abs(macierz.loc[a, b]), a, b, macierz.loc[a, b]))
+    pary.sort(reverse=True)
+    linie = [f"{a} – {b}: r = {r:.2f}" for _, a, b, r in pary[:ile]]
+    return ("Najsilniejsze korelacje: " + "; ".join(linie) +
+            ". Korelacja pokazuje współwystępowanie, a nie związek przyczynowy.")
+
+
+# Nazwa w GUI -> (funkcja, ile kolumn potrzebuje)
+RODZAJE_WYKRESOW = {
+    "Histogram": (histogram, 1),
+    "Wykres punktowy": (wykres_punktowy, 2),
+    "Wykres pudełkowy": (wykres_pudelkowy, 1),
+    "Wykres słupkowy": (wykres_slupkowy, 1),
+    "Macierz korelacji": (macierz_korelacji, 0),
+}
+
+
+def zbuduj_wykres(rodzaj: str, dane: pd.DataFrame, kolumna_x: str = "", kolumna_y: str = "") -> Figure:
+    """Wybiera funkcję wykresu po nazwie i przekazuje jej odpowiednie kolumny."""
+    if rodzaj not in RODZAJE_WYKRESOW:
+        raise BladDanych("Wybierz rodzaj wykresu.")
+    funkcja, ile_kolumn = RODZAJE_WYKRESOW[rodzaj]
+    if ile_kolumn == 0:
+        return funkcja(dane)
+    if ile_kolumn == 1:
+        return funkcja(dane, kolumna_x)
+    return funkcja(dane, kolumna_x, kolumna_y)
+
+
+FORMATY_ZAPISU = (".png", ".pdf", ".svg")
+
+
+def zapisz_wykres(fig: Figure, sciezka: str | Path) -> None:
+    sciezka = Path(sciezka)
+    if sciezka.suffix.lower() not in FORMATY_ZAPISU:
+        raise BladDanych("Wykres można zapisać jako PNG, PDF lub SVG.")
+    try:
+        fig.savefig(sciezka, dpi=150)
+    except OSError as e:
+        raise BladDanych(f"Nie udało się zapisać wykresu: {e}\nWybierz inny folder.")
