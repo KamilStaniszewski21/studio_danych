@@ -93,3 +93,47 @@ def obsluz_poza_zakresem(dane: pd.DataFrame, kolumna: str, minimum: float,
     else:
         nowe.loc[maska, kolumna] = float("nan")
     return nowe, int(maska.sum())
+
+
+# ---------------- Wartości odstające (metoda IQR) ----------------
+
+AKCJE_OUTLIEROW = ("oznacz", "przytnij", "usuń wiersze")
+
+
+def granice_iqr(dane: pd.DataFrame, kolumna: str,
+                wspolczynnik: float = 1.5) -> tuple[float, float]:
+    """Granice: Q1 - k*IQR oraz Q3 + k*IQR, gdzie IQR = Q3 - Q1."""
+    _sprawdz_liczbowa(dane, kolumna)
+    if wspolczynnik <= 0:
+        raise BladDanych("Współczynnik IQR musi być większy od zera (zwykle 1.5).")
+    q1, q3 = dane[kolumna].quantile([0.25, 0.75])
+    iqr = q3 - q1
+    return q1 - wspolczynnik * iqr, q3 + wspolczynnik * iqr
+
+
+def maska_outlierow(dane: pd.DataFrame, kolumna: str,
+                    wspolczynnik: float = 1.5) -> pd.Series:
+    """True dla wartości poza granicami IQR. Gdy IQR = 0 (stała kolumna) - brak outlierów."""
+    dolna, gorna = granice_iqr(dane, kolumna, wspolczynnik)
+    if pd.isna(dolna) or dolna == gorna:
+        return pd.Series(False, index=dane.index)
+    wartosci = dane[kolumna]
+    return wartosci.notna() & ((wartosci < dolna) | (wartosci > gorna))
+
+
+def obsluz_outliery(dane: pd.DataFrame, kolumna: str, akcja: str,
+                    wspolczynnik: float = 1.5) -> tuple[pd.DataFrame, int]:
+    """oznacz: dodaje kolumnę <kolumna>_outlier (True/False), dane bez zmian;
+    przytnij: zastępuje wartości granicą IQR; usuń wiersze: usuwa rekordy."""
+    if akcja not in AKCJE_OUTLIEROW:
+        raise BladDanych("Wybierz, co zrobić z wartościami odstającymi.")
+    maska = maska_outlierow(dane, kolumna, wspolczynnik)
+    nowe = dane.copy()
+    if akcja == "oznacz":
+        nowe[f"{kolumna}_outlier"] = maska
+    elif akcja == "przytnij":
+        dolna, gorna = granice_iqr(dane, kolumna, wspolczynnik)
+        nowe[kolumna] = nowe[kolumna].clip(lower=dolna, upper=gorna)
+    else:
+        nowe = nowe[~maska]
+    return nowe, int(maska.sum())
