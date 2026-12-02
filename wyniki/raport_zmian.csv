@@ -1,0 +1,11 @@
+czas,operacja,parametry,rekordy_przed,rekordy_po,rekordy_dotkniete
+16:11:06,Usunięcie pełnych duplikatów,wszystkie kolumny,412,400,12
+16:11:06,Reguła zakresu - sprawdzenie (bez zmian),"kolumna=housing_median_age, zakres=[1, 100]",400,400,4
+16:11:06,Reguła zakresu,"kolumna=housing_median_age, zakres=[1, 100], akcja=zamień na brak",400,400,4
+16:11:06,Reguła zakresu - sprawdzenie (bez zmian),"kolumna=median_income, zakres=[0, 20]",400,400,3
+16:11:06,Reguła zakresu,"kolumna=median_income, zakres=[0, 20], akcja=usuń wiersze",400,397,3
+16:11:06,Braki,"kolumna=total_bedrooms, strategia=mediana",397,397,24
+16:11:06,Braki,"kolumna=ocean_proximity, strategia=moda",397,397,8
+16:11:06,Braki,"kolumna=housing_median_age, strategia=mediana",397,397,4
+16:11:06,Outliery IQR - sprawdzenie (bez zmian),"kolumna=total_rooms, k=1.5, granice=[-2749.000, 9443.000]",397,397,6
+16:11:06,Outliery IQR,"kolumna=total_rooms, k=1.5, akcja=oznacz",397,397,6

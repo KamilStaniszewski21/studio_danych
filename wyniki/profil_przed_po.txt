@@ -1,0 +1,64 @@
+=== PRZED ===
+PODSUMOWANIE
+  rekordy: 412
+  kolumny: 10
+  pełne duplikaty: 12
+  braki razem: 34
+
+KOLUMNY
+                        typ  braki  braki_%  unikalne
+longitude           float64      0     0.00       328
+latitude            float64      0     0.00       337
+housing_median_age  float64      0     0.00        55
+total_rooms         float64      0     0.00       389
+total_bedrooms      float64     26     6.31       319
+population          float64      0     0.00       381
+households          float64      0     0.00       349
+median_income       float64      0     0.00       396
+median_house_value  float64      0     0.00       398
+ocean_proximity         str      8     1.94         5
+
+STATYSTYKI OPISOWE
+                    count        mean        std       min         25%         50%         75%         max
+longitude           412.0    -119.351      2.965   -124.29    -121.805    -119.550    -116.692    -114.300
+latitude            412.0      37.219      2.733     32.54      34.865      37.425      39.595      41.980
+housing_median_age  412.0      28.505     50.355     -3.00      13.000      27.000      38.000     999.000
+total_rooms         412.0    3683.782   3860.659    505.00    1821.500    3236.500    4856.250   39000.000
+total_bedrooms      386.0     652.891    341.350     92.00     359.500     639.500     924.750    1485.000
+population          412.0    1979.532   1107.464    209.00     960.750    2004.000    2891.000    3997.000
+households          412.0     804.694    404.234     80.00     482.750     798.500    1154.500    1498.000
+median_income       412.0       3.802      1.921     -1.00       2.488       3.538       4.820      13.743
+median_house_value  412.0  190704.585  84305.965  15000.00  133225.000  181497.500  239109.000  500001.000
+
+=== PO ===
+PODSUMOWANIE
+  rekordy: 397
+  kolumny: 11
+  pełne duplikaty: 0
+  braki razem: 0
+
+KOLUMNY
+                         typ  braki  braki_%  unikalne
+longitude            float64      0      0.0       325
+latitude             float64      0      0.0       336
+housing_median_age   float64      0      0.0        51
+total_rooms          float64      0      0.0       386
+total_bedrooms       float64      0      0.0       317
+population           float64      0      0.0       378
+households           float64      0      0.0       347
+median_income        float64      0      0.0       395
+median_house_value   float64      0      0.0       395
+ocean_proximity          str      0      0.0         5
+total_rooms_outlier     bool      0      0.0         2
+
+STATYSTYKI OPISOWE
+                    count        mean        std       min         25%         50%         75%         max
+longitude           397.0    -119.397      2.952   -124.29    -121.820    -119.580    -116.730    -114.300
+latitude            397.0      37.217      2.743     32.54      34.850      37.410      39.590      41.980
+housing_median_age  397.0      25.748     14.052      1.00      13.000      26.000      38.000      51.000
+total_rooms         397.0    3709.736   3922.388    505.00    1823.000    3253.000    4871.000   39000.000
+total_bedrooms      397.0     653.005    331.958     92.00     378.000     640.000     900.000    1485.000
+population          397.0    1984.821   1103.486    209.00     970.000    2005.000    2889.000    3997.000
+households          397.0     800.859    404.493     80.00     480.000     794.000    1154.000    1498.000
+median_income       397.0       3.853      1.885      0.66       2.518       3.554       4.837      13.743
+median_house_value  397.0  190295.884  85273.785  15000.00  132586.000  180418.000  239517.000  500001.000
