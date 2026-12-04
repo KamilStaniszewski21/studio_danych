@@ -61,8 +61,11 @@ def main(plik: str, folder: str) -> None:
 
     liczbowe = profil.kolumny_liczbowe(sesja.current)
     if liczbowe:
-        wykresy.zapisz_wykres(wykresy.histogram(sesja.current, liczbowe[0]), wyniki / "histogram.png")
-        wykresy.zapisz_wykres(wykresy.wykres_pudelkowy(sesja.raw, liczbowe[0]), wyniki / "pudelkowy_przed.pdf")
+        # dla zbioru housing bierzemy ciekawsze kolumny, dla innych - pierwszą liczbową
+        kol_hist = "median_house_value" if "median_house_value" in liczbowe else liczbowe[0]
+        kol_box = "total_rooms" if "total_rooms" in liczbowe else liczbowe[0]
+        wykresy.zapisz_wykres(wykresy.histogram(sesja.current, kol_hist), wyniki / "histogram.png")
+        wykresy.zapisz_wykres(wykresy.wykres_pudelkowy(sesja.raw, kol_box), wyniki / "pudelkowy_przed.pdf")
     if len(liczbowe) >= 2:
         wykresy.zapisz_wykres(wykresy.macierz_korelacji(sesja.current), wyniki / "korelacja.svg")
 
