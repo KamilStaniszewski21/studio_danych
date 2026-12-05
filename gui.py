@@ -11,8 +11,11 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 import pandas as pd
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
 
 import profil
+import wykresy
 from bledy import BladDanych
 from czyszczenie import AKCJE_OUTLIEROW, AKCJE_ZAKRESU, STRATEGIE_BRAKOW
 from sesja import SesjaDanych
@@ -26,6 +29,8 @@ class Aplikacja:
         self.okno.title("Studio jakości i wizualizacji danych")
         self.okno.geometry("1150x760")
         self.sesja: SesjaDanych | None = None
+        self.figura: Figure | None = None
+        self.plotno: FigureCanvasTkAgg | None = None
         self.status = tk.StringVar(value="Wczytaj plik CSV, aby rozpocząć.")
 
         self._zbuduj_pasek()
@@ -34,6 +39,7 @@ class Aplikacja:
         self._zbuduj_zakladke_dane()
         self._zbuduj_zakladke_profil()
         self._zbuduj_zakladke_czyszczenie()
+        self._zbuduj_zakladke_wykresy()
         ttk.Label(okno, textvariable=self.status, anchor="w").pack(fill="x", padx=10, pady=6)
 
     # ---------- pomocnicze ----------
@@ -113,6 +119,7 @@ class Aplikacja:
         self._odswiez_podglad()
         self._odswiez_profil()
         self._odswiez_czyszczenie()
+        self._odswiez_listy_wykresu()
 
     # ---------- zakładka: Dane ----------
 
@@ -303,3 +310,84 @@ class Aplikacja:
         if sciezka:
             sesja.zapisz_raport(sciezka)
             self.status.set(f"Zapisano raport: {sciezka}")
+
+    # ---------- zakładka: Wykresy ----------
+
+    def _zbuduj_zakladke_wykresy(self) -> None:
+        ramka = ttk.Frame(self.zakladki, padding=6)
+        self.zakladki.add(ramka, text="Wykresy")
+        sterowanie = ttk.Frame(ramka)
+        sterowanie.pack(fill="x")
+
+        ttk.Label(sterowanie, text="Wykres:").pack(side="left")
+        self.rodzaj_wykresu = ttk.Combobox(sterowanie, state="readonly", width=18,
+                                           values=list(wykresy.RODZAJE_WYKRESOW))
+        self.rodzaj_wykresu.set("Histogram")
+        self.rodzaj_wykresu.pack(side="left", padx=(4, 12))
+        self.rodzaj_wykresu.bind("<<ComboboxSelected>>", lambda _: self._wykonaj(self._odswiez_listy_wykresu))
+
+        ttk.Label(sterowanie, text="Kolumna X:").pack(side="left")
+        self.wykres_x = ttk.Combobox(sterowanie, state="readonly", width=20)
+        self.wykres_x.pack(side="left", padx=(4, 12))
+        ttk.Label(sterowanie, text="Kolumna Y:").pack(side="left")
+        self.wykres_y = ttk.Combobox(sterowanie, state="disabled", width=20)
+        self.wykres_y.pack(side="left", padx=(4, 12))
+
+        ttk.Label(sterowanie, text="Dane:").pack(side="left")
+        self.zrodlo_wykresu = ttk.Combobox(sterowanie, state="readonly", width=9,
+                                           values=("aktualne", "surowe"))
+        self.zrodlo_wykresu.set("aktualne")
+        self.zrodlo_wykresu.pack(side="left", padx=(4, 12))
+
+        ttk.Button(sterowanie, text="Rysuj", command=lambda: self._wykonaj(self.rysuj)).pack(side="left")
+        ttk.Button(sterowanie, text="Zapisz wykres",
+                   command=lambda: self._wykonaj(self.zapisz_wykres)).pack(side="left", padx=6)
+
+        self.ramka_wykresu = ttk.Frame(ramka)
+        self.ramka_wykresu.pack(fill="both", expand=True, pady=6)
+        self.opis_wykresu = ttk.Label(ramka, text="", wraplength=1050, justify="left")
+        self.opis_wykresu.pack(fill="x")
+
+    def _odswiez_listy_wykresu(self) -> None:
+        """Lista kolumn zależy od rodzaju wykresu: liczbowe albo wszystkie."""
+        if self.sesja is None:
+            return
+        dane = self.sesja.current
+        rodzaj = self.rodzaj_wykresu.get()
+        if rodzaj == "Wykres słupkowy":
+            kolumny = profil.kolumny_wszystkie(dane)
+        else:
+            kolumny = profil.kolumny_liczbowe(dane)
+        self.wykres_x.config(state="disabled" if rodzaj == "Macierz korelacji" else "readonly")
+        self._ustaw_liste(self.wykres_x, kolumny)
+        self.wykres_y.config(state="readonly" if rodzaj == "Wykres punktowy" else "disabled")
+        self._ustaw_liste(self.wykres_y, profil.kolumny_liczbowe(dane))
+
+    def rysuj(self) -> None:
+        sesja = self._sesja()
+        dane = sesja.raw if self.zrodlo_wykresu.get() == "surowe" else sesja.current
+        figura = wykresy.zbuduj_wykres(self.rodzaj_wykresu.get(), dane,
+                                       self.wykres_x.get(), self.wykres_y.get())
+        # Usuwamy poprzedni wykres z okna, zanim wstawimy nowy.
+        if self.plotno is not None:
+            self.plotno.get_tk_widget().destroy()
+        self.figura = figura
+        self.plotno = FigureCanvasTkAgg(figura, master=self.ramka_wykresu)
+        self.plotno.draw()
+        self.plotno.get_tk_widget().pack(fill="both", expand=True)
+
+        if self.rodzaj_wykresu.get() == "Macierz korelacji":
+            self.opis_wykresu.config(text=wykresy.najsilniejsze_korelacje(dane))
+        else:
+            self.opis_wykresu.config(text="")
+        self.status.set(f"Narysowano: {self.rodzaj_wykresu.get()} (dane {self.zrodlo_wykresu.get()}).")
+
+    def zapisz_wykres(self) -> None:
+        if self.figura is None:
+            raise BladDanych("Najpierw narysuj wykres.")
+        sciezka = filedialog.asksaveasfilename(
+            title="Zapisz wykres", defaultextension=".png", initialfile="wykres.png",
+            filetypes=[("PNG", "*.png"), ("PDF", "*.pdf"), ("SVG", "*.svg")])
+        if sciezka:
+            wykresy.zapisz_wykres(self.figura, sciezka)
+            self.status.set(f"Zapisano wykres: {sciezka}")
