@@ -8,9 +8,11 @@ w obiekcie Aplikacja - bez zmiennych globalnych.
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from tkinter.scrolledtext import ScrolledText
 
 import pandas as pd
 
+import profil
 from bledy import BladDanych
 from sesja import SesjaDanych
 
@@ -29,6 +31,7 @@ class Aplikacja:
         self.zakladki = ttk.Notebook(okno)
         self.zakladki.pack(fill="both", expand=True, padx=8)
         self._zbuduj_zakladke_dane()
+        self._zbuduj_zakladke_profil()
         ttk.Label(okno, textvariable=self.status, anchor="w").pack(fill="x", padx=10, pady=6)
 
     # ---------- pomocnicze ----------
@@ -91,6 +94,7 @@ class Aplikacja:
     def odswiez(self) -> None:
         """Po każdej zmianie danych odświeża wszystkie widoki i listy kolumn."""
         self._odswiez_podglad()
+        self._odswiez_profil()
 
     # ---------- zakładka: Dane ----------
 
@@ -122,3 +126,20 @@ class Aplikacja:
         self.info_podglad.config(
             text=f"Aktualne dane: {len(dane)} rekordów × {dane.shape[1]} kolumn "
                  f"(podgląd pierwszych {widoczne} wierszy)")
+
+    # ---------- zakładka: Profil ----------
+
+    def _zbuduj_zakladke_profil(self) -> None:
+        ramka = ttk.Frame(self.zakladki, padding=6)
+        self.zakladki.add(ramka, text="Profil")
+        self.tekst_profilu = ScrolledText(ramka, font=("Courier New", 10), wrap="none")
+        self.tekst_profilu.pack(fill="both", expand=True)
+        self.tekst_profilu.insert("1.0", "Wczytaj plik, aby zobaczyć profil danych.")
+        self.tekst_profilu.config(state="disabled")
+
+    def _odswiez_profil(self) -> None:
+        tekst = profil.profil_tekst(self._sesja().current)
+        self.tekst_profilu.config(state="normal")
+        self.tekst_profilu.delete("1.0", "end")
+        self.tekst_profilu.insert("1.0", tekst)
+        self.tekst_profilu.config(state="disabled")
