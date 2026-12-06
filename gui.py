@@ -240,12 +240,15 @@ class Aplikacja:
         # Dziennik zmian
         ttk.Label(prawa, text="Dziennik zmian (raport before/after)").pack(anchor="w")
         kolumny = ("czas", "operacja", "parametry", "rekordy_przed", "rekordy_po", "rekordy_dotkniete")
-        szerokosci = (60, 230, 300, 90, 80, 110)
+        szerokosci = (65, 230, 260, 90, 75, 110)
         self.tabela_logu = ttk.Treeview(prawa, columns=kolumny, show="headings")
         for kolumna, szerokosc in zip(kolumny, szerokosci):
             self.tabela_logu.heading(kolumna, text=kolumna)
             self.tabela_logu.column(kolumna, width=szerokosc, anchor="w")
-        self.tabela_logu.pack(fill="both", expand=True, pady=4)
+        poziom = ttk.Scrollbar(prawa, orient="horizontal", command=self.tabela_logu.xview)
+        self.tabela_logu.configure(xscrollcommand=poziom.set)
+        self.tabela_logu.pack(fill="both", expand=True, pady=(4, 0))
+        poziom.pack(fill="x", pady=(0, 4))
         ttk.Button(prawa, text="Zapisz raport zmian (CSV)",
                    command=lambda: self._wykonaj(self.zapisz_raport)).pack(anchor="e")
 
@@ -319,34 +322,36 @@ class Aplikacja:
         sterowanie = ttk.Frame(ramka)
         sterowanie.pack(fill="x")
 
-        ttk.Label(sterowanie, text="Wykres:").pack(side="left")
+        ttk.Label(sterowanie, text="Wykres:").grid(row=0, column=0, sticky="w")
         self.rodzaj_wykresu = ttk.Combobox(sterowanie, state="readonly", width=18,
                                            values=list(wykresy.RODZAJE_WYKRESOW))
         self.rodzaj_wykresu.set("Histogram")
-        self.rodzaj_wykresu.pack(side="left", padx=(4, 12))
+        self.rodzaj_wykresu.grid(row=0, column=1, padx=(4, 14))
         self.rodzaj_wykresu.bind("<<ComboboxSelected>>", lambda _: self._wykonaj(self._odswiez_listy_wykresu))
 
-        ttk.Label(sterowanie, text="Kolumna X:").pack(side="left")
+        ttk.Label(sterowanie, text="Kolumna X:").grid(row=0, column=2, sticky="w")
         self.wykres_x = ttk.Combobox(sterowanie, state="readonly", width=20)
-        self.wykres_x.pack(side="left", padx=(4, 12))
-        ttk.Label(sterowanie, text="Kolumna Y:").pack(side="left")
+        self.wykres_x.grid(row=0, column=3, padx=(4, 14))
+        ttk.Label(sterowanie, text="Kolumna Y:").grid(row=0, column=4, sticky="w")
         self.wykres_y = ttk.Combobox(sterowanie, state="disabled", width=20)
-        self.wykres_y.pack(side="left", padx=(4, 12))
+        self.wykres_y.grid(row=0, column=5, padx=(4, 14))
 
-        ttk.Label(sterowanie, text="Dane:").pack(side="left")
-        self.zrodlo_wykresu = ttk.Combobox(sterowanie, state="readonly", width=9,
+        ttk.Label(sterowanie, text="Dane:").grid(row=1, column=0, sticky="w", pady=(6, 0))
+        self.zrodlo_wykresu = ttk.Combobox(sterowanie, state="readonly", width=18,
                                            values=("aktualne", "surowe"))
         self.zrodlo_wykresu.set("aktualne")
-        self.zrodlo_wykresu.pack(side="left", padx=(4, 12))
+        self.zrodlo_wykresu.grid(row=1, column=1, padx=(4, 14), pady=(6, 0))
+        ttk.Button(sterowanie, text="Rysuj", command=lambda: self._wykonaj(self.rysuj)).grid(
+            row=1, column=2, sticky="w", pady=(6, 0))
+        ttk.Button(sterowanie, text="Zapisz wykres (PNG/PDF/SVG)",
+                   command=lambda: self._wykonaj(self.zapisz_wykres)).grid(
+            row=1, column=3, sticky="w", pady=(6, 0))
 
-        ttk.Button(sterowanie, text="Rysuj", command=lambda: self._wykonaj(self.rysuj)).pack(side="left")
-        ttk.Button(sterowanie, text="Zapisz wykres",
-                   command=lambda: self._wykonaj(self.zapisz_wykres)).pack(side="left", padx=6)
-
+        # Opis pakujemy przed wykresem (na dół), żeby wykres go nie zasłonił.
+        self.opis_wykresu = ttk.Label(ramka, text="", wraplength=1050, justify="left")
+        self.opis_wykresu.pack(side="bottom", fill="x")
         self.ramka_wykresu = ttk.Frame(ramka)
         self.ramka_wykresu.pack(fill="both", expand=True, pady=6)
-        self.opis_wykresu = ttk.Label(ramka, text="", wraplength=1050, justify="left")
-        self.opis_wykresu.pack(fill="x")
 
     def _odswiez_listy_wykresu(self) -> None:
         """Lista kolumn zależy od rodzaju wykresu: liczbowe albo wszystkie."""
