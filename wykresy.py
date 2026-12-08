@@ -96,7 +96,7 @@ def macierz_korelacji(dane: pd.DataFrame) -> Figure:
     liczbowe = liczbowe.loc[:, liczbowe.nunique() > 1]  # bez kolumn stałych
     if liczbowe.shape[1] < 2:
         raise BladDanych("Do macierzy korelacji potrzebne są co najmniej dwie kolumny liczbowe.")
-    fig = Figure(figsize=(7, 5.5), dpi=100)
+    fig = Figure(figsize=(7, 4.6), dpi=100)
     ax = fig.add_subplot()
     sns.heatmap(liczbowe.corr(), annot=True, fmt=".2f", cmap="coolwarm",
                 vmin=-1, vmax=1, ax=ax, annot_kws={"size": 7})
