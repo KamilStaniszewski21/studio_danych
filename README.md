@@ -95,3 +95,5 @@ wyniki/            cleaned.csv, raport zmian, przykładowe wykresy
 - pandas: https://pandas.pydata.org/docs/
 - Matplotlib – osadzanie w Tkinter: https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_tk_sgskip.html
 - Seaborn: https://seaborn.pydata.org/tutorial.html
+
+-Używałem modeli cloude głownie do generowania plikó testowych, pomocy w debugowaniu błędów i tworzeniu GUI 
