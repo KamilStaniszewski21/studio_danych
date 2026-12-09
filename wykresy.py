@@ -64,8 +64,9 @@ def wykres_punktowy(dane: pd.DataFrame, kolumna_x: str, kolumna_y: str) -> Figur
 def wykres_pudelkowy(dane: pd.DataFrame, kolumna: str) -> Figure:
     wartosci = _liczby(dane, kolumna)
     fig, ax = _nowa_figura()
-    ax.boxplot(wartosci, orientation="horizontal", whis=1.5)
-    ax.set(title=f"Wykres pudełkowy: {kolumna} (wąsy = 1.5·IQR)", xlabel=kolumna, yticks=[])
+    ax.boxplot(wartosci, whis=1.5)  # pionowy - działa w każdej wersji matplotlib
+    ax.set(title=f"Wykres pudełkowy: {kolumna} (wąsy = 1.5·IQR)", ylabel=kolumna,
+           xlabel="Punkty poza wąsami = wartości odstające", xticks=[])
     fig.tight_layout()
     return fig
 
